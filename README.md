@@ -80,3 +80,32 @@ npm run check
 
 - Add a Homebridge custom UI for recent issues and recovery history
 - Consider separately authorized service-recovery controls; never expose arbitrary command execution
+
+## When several bridges show No Response
+
+Compare the latest successful procmon snapshot with a fresh read of `GET /status`.
+A monitor reporting a fault describes a monitored service. It does not establish
+that the Home hub lost its connection to this bridge.
+
+1. Record the time and the active hub in Home Settings → Home Hubs & Bridges.
+   Check another child bridge with an independent data source.
+2. On the Linux Homebridge host, run the optional tool below with the actual
+   child bridge ports. Open the affected accessories in Home during the sample.
+   Check the Homebridge UI separately for local readings and recent errors.
+3. If the backends and local reads work, compare hub traffic across ports.
+   Check hub connectivity and software before restarting individual plugins.
+   If needed, select a different preferred hub in Home and repeat the sample.
+   Record whether the affected accessories recover together.
+
+From a source checkout with Python 3.8+ and Linux iproute2, run
+`python3 tools/bridge_activity.py 12345 12346 12347` with your own ports.
+The tool compares two local `ss` snapshots 75 seconds apart. It opens no
+connections and reads no Homebridge configuration. Use `--seconds 120` for
+a longer window or `--show-peers` to identify addresses locally. Keep those
+addresses private. Anonymous labels only apply within a single run.
+
+Each row is one socket. A peer can have both an idle socket and an active one.
+Positive deltas mean the host received TCP payload. They cannot establish
+which hub is active or whether a HomeKit request succeeded. The age column
+uses the kernel's last receive time. Short connections may escape both samples.
+Quiet accessories can be healthy, so never automate restarts from idle time alone.
